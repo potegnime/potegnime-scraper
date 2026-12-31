@@ -31,11 +31,12 @@ router.get("/search", async (req, res) => {
         let results = {};
 
         if (sourceLower === "all") {
-            // Search all providers
-            for (const provider of providers) {
-                if (provider.toLowerCase() === 'all') continue;
-                results[provider.toLowerCase()] = await searchTorrents(query, category, provider, limit);
-            }
+            // Search all providers in parallel
+            await Promise.all(providers
+                .filter(provider => provider.toLowerCase() !== 'all')
+                .map(async provider => {
+                    results[provider.toLowerCase()] = await searchTorrents(query, category, provider, limit);
+                }));
         } else {
             // Search specific provider
             results[sourceLower] = await searchTorrents(query, category, sourceLower, limit);

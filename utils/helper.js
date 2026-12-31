@@ -2,6 +2,17 @@ const TorrentSearchApi = require("torrent-search-api");
 const ytsSearcher = require("../scrapers/yts");
 const tpbSearcher = require("../scrapers/tpb");
 
+// Some providers never answer, give up so one of them cannot hang the whole search
+const PROVIDER_TIMEOUT_MS = 8000;
+
+function withTimeout(promise, ms) {
+    let timer;
+    const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`timed out after ${ms} ms`)), ms);
+    });
+    return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 /**
  * Search torrents from a specific provider or all enabled providers
  * @param {string} query - Search query
@@ -43,7 +54,7 @@ async function searchTorrents(query, category, source, limit) {
             }));
         }
 
-        const foundTorrents = await TorrentSearchApi.search([source], query, category, limit);
+        const foundTorrents = await withTimeout(TorrentSearchApi.search([source], query, category, limit), PROVIDER_TIMEOUT_MS);
 
         // TPB specific: no results returns result titled "No results returned"
         if (source.toLowerCase() === 'thepiratebay') {
