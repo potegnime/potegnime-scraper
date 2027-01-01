@@ -1,6 +1,5 @@
 const express = require("express");
 const cors = require("cors");
-const jwt = require("jsonwebtoken");
 const fs = require("fs");
 const path = require("path");
 require('dotenv').config();
@@ -11,6 +10,8 @@ const providersRoutes = require("./routes/providers");
 const categoriesRoutes = require("./routes/categories");
 const searchRoutes = require("./routes/search");
 const downloadRoutes = require("./routes/download");
+const { optionalAuth } = require("./middleware/auth");
+const { guestLimit } = require("./middleware/guest-limit");
 
 /*
 Initialize
@@ -56,41 +57,12 @@ try {
 }
 
 /*
-Public routes
+Register routes. Everything works without login, but guests have limits.
 */
 app.use("/", rootRoutes);
-
-// Authentication middleware
-app.use((req, res, next) => {
-    // Allow OPTIONS requests to pass through
-    if (req.method === "OPTIONS") {
-        return next();
-    }
-
-    const authHeader = req.headers.authorization;
-    const token = authHeader && authHeader.split(' ')[1];
-
-    if (!authHeader) {
-        return res.status(401).json({ error: 'JWT missing' });
-    }
-
-    const issuer = process.env.JWT_ISSUER;
-    const audience = process.env.JWT_AUDIENCE;
-    const details = { algorithms: ["RS256"], issuer: issuer, audience: audience };
-
-    jwt.verify(token, publicKey, details, (err, user) => {
-        if (err) {
-            console.error("JWT_VERIFICATION_FAILED:", err);
-            return res.status(401).json({ error: 'Unauthorized' });
-        }
-        req.user = user;
-        next();
-    });
-});
-
-/*
-Register protected routes
-*/
+app.use(optionalAuth(publicKey));
+app.use("/search", guestLimit(30));
+app.use("/download", guestLimit(10));
 app.use("/", providersRoutes);
 app.use("/", categoriesRoutes);
 app.use("/", searchRoutes);
