@@ -4,7 +4,9 @@ const yts = require('../scrapers/yts');
 const tpb = require('../scrapers/tpb');
 const torrentscsv = require('../scrapers/torrentscsv');
 const eztv = require('../scrapers/eztv');
-const { getInfoHash, humanizeSize } = require('../utils/torrent');
+const nyaa = require('../scrapers/nyaa');
+const limetorrents = require('../scrapers/limetorrents');
+const { getInfoHash, humanizeSize, parseSize, decodeEntities } = require('../utils/torrent');
 const { searchProviders } = require('../utils/search');
 
 const hash = digit => digit.repeat(40);
@@ -25,8 +27,55 @@ test('yts: decoy data with one hash for everything is rejected', () => {
 test('yts: no movies', () => assert.deepStrictEqual(yts.parse({ data: { movie_count: 0 } }), []));
 
 test('tpb: placeholder row is dropped, a page that is not a list is an error', () => {
-    assert.deepStrictEqual(tpb.parse([{ name: 'No results returned', info_hash: hash('0') }]), []);
-    assert.throws(() => tpb.parse('<!DOCTYPE html>'));
+    assert.deepStrictEqual(tpb.parseApi([{ name: 'No results returned', info_hash: hash('0') }]), []);
+    assert.throws(() => tpb.parseApi('<!DOCTYPE html>'));
+});
+
+test('tpb: only its own torrents are taken from Knaben', () => {
+    const hit = (digit, trackerId, categoryId = [4000000]) => ({ title: 'x', hash: hash(digit), trackerId, categoryId, seeders: 5, peers: 1, date: '2021-07-01T23:00:00+00:00' });
+    const response = { hits: [hit('a', 'thepiratebay'), hit('b', 'yts'), hit('c', 'thepiratebay', [4001000, 4000000])] };
+    assert.strictEqual(tpb.parseKnaben(response, 'all').length, 2);
+    assert.strictEqual(tpb.parseKnaben(response, 'applications').length, 1);
+    assert.match(tpb.parseKnaben(response, 'all')[0].time, /01 Jul 2021/);
+});
+
+test('tpb: mirror page', () => {
+    const html = `<title>The Pirate Bay</title><tr class="header"><th>Name</th></tr><tr>
+        <td><div class="detName"><a href="/torrent/1" class="detLink" title="x">Tom &amp; Jerry</a></div>
+        <a href="magnet:?xt=urn:btih:${hash('A')}&dn=x">m</a>
+        <font class="detDesc">Uploaded 06-13&nbsp;2012, Size 1.50&nbsp;GiB, ULed by x</font></td>
+        <td align="right">928</td><td align="right">83</td></tr>`;
+    const [result, ...rest] = tpb.parseMirror(html);
+    assert.strictEqual(rest.length, 0);
+    assert.strictEqual(result.title, 'Tom & Jerry');
+    assert.strictEqual(result.size, '1.50 GB');
+    assert.match(result.time, /13 Jun 2012/);
+    assert.deepStrictEqual([result.seeds, result.peers, getInfoHash(result.url)], ['928', '83', hash('a')]);
+    assert.throws(() => tpb.parseMirror('<title>Loading...</title>'));
+});
+
+test('nyaa and limetorrents: RSS feeds', () => {
+    const feed = item => `<rss version="2.0"><channel><title>feed</title><item>${item}</item></channel></rss>`;
+    const [anime] = nyaa.parse(feed(`<title>A &amp; B</title><pubDate>Fri, 01 Jan 2027 07:59:42 -0000</pubDate>
+        <nyaa:seeders>248</nyaa:seeders><nyaa:leechers>7</nyaa:leechers><nyaa:infoHash>${hash('b')}</nyaa:infoHash><nyaa:size>512.0 MiB</nyaa:size>`));
+    assert.deepStrictEqual([anime.title, anime.size, anime.seeds, anime.peers], ['A & B', '512.00 MB', '248', '7']);
+    const [lime] = limetorrents.parse(feed(`<title>x</title><size>1024</size><description>Seeds: 9 , Leechers 4</description>
+        <enclosure url="https://itorrents.net/torrent/${hash('C')}.torrent?title=x" />`));
+    assert.deepStrictEqual([getInfoHash(lime.url), lime.size, lime.seeds, lime.peers], [hash('c'), '1.00 KB', '9', '4']);
+    assert.throws(() => nyaa.parse('<!DOCTYPE html>'));
+});
+
+test('made up swarms are dropped, popular real ones stay', () => {
+    const row = (digit, seeders, leechers) => ({ name: 'x', info_hash: hash(digit), seeders, leechers });
+    assert.deepStrictEqual(tpb.parseApi([row('a', 55006, 36663), row('b', 6000, 1500)]).map(r => r.seeds), ['6000']);
+});
+
+test('text helpers', () => {
+    assert.strictEqual(parseSize('332.6 MiB'), 332.6 * 1024 ** 2);
+    assert.strictEqual(parseSize('10 B'), 10);
+    assert.ok(Number.isNaN(parseSize('?')));
+    assert.strictEqual(decodeEntities('<![CDATA[a]]>'), 'a');
+    assert.strictEqual(decodeEntities('&#39;&#x26;&unknown;&#9999999;'), "'&&unknown;&#9999999;");
 });
 
 test('torrentscsv: fake seed counts are dropped', () => {

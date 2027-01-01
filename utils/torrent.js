@@ -25,6 +25,44 @@ function humanizeSize(bytes) {
     return `${size.toFixed(2)} ${units[unit]}`;
 }
 
+/** "1.85 GiB" to bytes, NaN when unknown */
+function parseSize(size) {
+    const match = /([\d.]+)\s*([KMGT]?)i?B/i.exec(size || '');
+    return match ? parseFloat(match[1]) * 1024 ** ' KMGT'.indexOf(match[2].toUpperCase() || ' ') : NaN;
+}
+
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+
+/** Text of an HTML or XML node */
+function decodeEntities(text) {
+    return text
+        .replace(/^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/, '$1')
+        .replace(/&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|([a-z]+));/gi, (entity, dec, hex, name) => {
+            if (name) return ENTITIES[name.toLowerCase()] ?? entity;
+            const code = dec ? Number(dec) : parseInt(hex, 16);
+            return code <= 0x10ffff ? String.fromCodePoint(code) : entity;
+        })
+        .trim();
+}
+
+/** Items of an RSS feed, `get` returns the text of a tag inside the item */
+function parseRss(xml) {
+    if (!/<rss[\s>]/i.test(xml)) throw new Error('Answer is not an RSS feed');
+    return xml.split('<item>').slice(1).map(item => ({
+        item,
+        get: tag => {
+            const start = item.indexOf(`<${tag}>`);
+            const end = item.indexOf(`</${tag}>`, start);
+            return start < 0 || end < 0 ? '' : decodeEntities(item.slice(start + tag.length + 2, end));
+        }
+    }));
+}
+
+/** Made up swarms, mostly on cracks and activators: thousands of seeds and exactly 2 peers for every 3 seeds */
+function isFakeSwarm(seeds, peers) {
+    return seeds > 1000 && Math.abs(peers / seeds - 2 / 3) < 0.005;
+}
+
 function formatTime(unixSeconds) {
     const seconds = Number(unixSeconds);
     return seconds > 0 ? new Date(seconds * 1000).toUTCString() : '?';
@@ -41,6 +79,7 @@ function buildMagnet(hash, title) {
  */
 function createResult({ source, title, hash, bytes, added, seeds, peers, imdb }) {
     if (!title || !/^[0-9a-f]{40}$/i.test(hash || '') || /^0+$/.test(hash)) return null;
+    if (isFakeSwarm(Number(seeds), Number(peers))) return null;
     return {
         source,
         title,
@@ -59,4 +98,4 @@ function getInfoHash(magnet) {
     return match ? match[1].toLowerCase() : null;
 }
 
-module.exports = { createResult, getInfoHash, humanizeSize };
+module.exports = { createResult, getInfoHash, humanizeSize, parseSize, decodeEntities, parseRss };

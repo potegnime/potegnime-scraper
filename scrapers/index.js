@@ -3,5 +3,7 @@ module.exports = [
     require('./yts'),
     require('./tpb'),
     require('./eztv'),
-    require('./torrentscsv')
+    require('./torrentscsv'),
+    require('./nyaa'),
+    require('./limetorrents')
 ];
