@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Torrent scraper API for potegni.me, built with express.js",
   "author": "lebaaar",
-  "license": "MIT",
+  "license": "GPL-3.0-only",
   "main": "index.js",
   "scripts": {
     "dev": "nodemon index.js",

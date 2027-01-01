@@ -1,31 +1,59 @@
-# [potegni.me](https://potegni.me) scraper
+# potegni.me scraper
 
-To learn more about the project, visit [GitHub organization](https://github.com/potegnime)
+Searches several torrent sites at once and turns magnet links into `.torrent` files. To learn more about the project, visit [GitHub organization](https://github.com/potegnime)
 
 ## Overview
-- **Framework:** ExpressJS
+
+- **Framework:** Express on Node.js
+- **Downloads:** WebTorrent
+- **Tests:** Node.js test runner
+- **Sources:** ThePirateBay, YTS, EZTV, Nyaa, LimeTorrents and Torrents.csv, one file each in `scrapers/`
+
+| Route | Purpose | Guest limit |
+| --- | --- | --- |
+| `GET /search?query=` | Search, optional `source`, `category` and `limit` (per source, max 100) | 30 per minute |
+| `GET /download?magnet=` | `.torrent` file of a magnet link | 10 per minute |
+| `GET /providers` | Names of the sources | None |
+| `GET /categories` | Categories of each source | None |
+
+Everything works without an account. Guests are limited per IP address, logged in users are not. They send the JWT from [potegnime-api](https://github.com/potegnime/potegnime-api) in the `Authorization` header, and an invalid token gets 401.
 
 ## Development
+
 Prerequisites:
-- Node.js
+
+- Node.js 22 and npm
+
 ### Running the API
-1. Set the `NODE_ENV` variable to "development" in the `.env` file
-2. Set RS256 keys<br>
-    Enter the public key in `keys/public.pem`. This should be the same public key as the [potegnime-api](https://github.com/potegnime/potegnime-api). For instructions on how to generate a RS256 key pair see potegnime-api [README](https://github.com/potegnime/potegnime-api/blob/main/README.md), Development section.
-2. Run the API:<br><br>
+
+1. Create `.env` from `example.env`<br>
+    `NODE_ENV="development"` allows requests from localhost.
+2. Set the public key<br>
+    Put it in `keys/public.pem`. It has to be the same key as in potegnime-api. For instructions on how to generate a key pair see its [README](https://github.com/potegnime/potegnime-api/blob/main/README.md), Development section.
+3. Run the API:<br><br>
     ```
     npm install
     npm run dev
     ```
     API runs on http://localhost:1337
 
+Run the tests with `npm test`.
+
 ## Development guidelines
+
 - Be cool
+- Add a new source as a file in `scrapers/` and list it in `scrapers/index.js`
 
 ## Deployment
+
 For deployment info consult internal [potegnime-wiki](https://github.com/potegnime/potegnime-wiki)
 
 If you want to try out the production build locally run:
+
 ```
 npm start
 ```
+
+## License
+
+GNU General Public License v3, see [LICENSE](./LICENSE).
