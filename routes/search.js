@@ -1,8 +1,9 @@
 const express = require("express");
 const router = express.Router();
-const { searchTorrents } = require("../utils/helper");
+const providers = require("../scrapers");
+const { searchProviders } = require("../utils/search");
 
-const providers = ["All", "Yts", "ThePirateBay", "Eztv", "TorrentProject"];
+const MAX_LIMIT = 100;
 
 /**
  * GET /search
@@ -12,45 +13,38 @@ const providers = ["All", "Yts", "ThePirateBay", "Eztv", "TorrentProject"];
  * - query: search query (required)
  * - category: torrent category (optional, default: all)
  * - source: torrent provider (optional, default: all)
- * - limit: number of results to return (optional, default: 100)
+ * - limit: number of results to return per provider (optional, default and max: 100)
+ *
+ * Returns 404 when nothing was found and 503 when no provider worked
  */
 router.get("/search", async (req, res) => {
     try {
-        const { query, category = "all", source = "all", limit = 100 } = req.query;
+        const query = String(req.query.query ?? "").trim();
+        const category = String(req.query.category ?? "all").toLowerCase();
+        const source = String(req.query.source ?? "all").toLowerCase();
+        const limit = Math.min(Math.max(parseInt(req.query.limit) || MAX_LIMIT, 1), MAX_LIMIT);
 
-        // Validate query parameters
         if (!query) {
             return res.status(400).json({ error: "Query parameter is required" });
         }
 
-        const sourceLower = String(source).toLowerCase();
-        if (!providers.map(p => p.toLowerCase()).includes(sourceLower) && sourceLower !== "all") {
+        const selected = providers.filter(p => source === "all" || p.name.toLowerCase() === source);
+        if (selected.length === 0) {
             return res.status(400).json({ error: "Invalid provider" });
         }
 
-        let results = {};
+        const { results, failed } = await searchProviders(selected, query, category, limit);
 
-        if (sourceLower === "all") {
-            // Search all providers in parallel
-            await Promise.all(providers
-                .filter(provider => provider.toLowerCase() !== 'all')
-                .map(async provider => {
-                    results[provider.toLowerCase()] = await searchTorrents(query, category, provider, limit);
-                }));
-        } else {
-            // Search specific provider
-            results[sourceLower] = await searchTorrents(query, category, sourceLower, limit);
+        if (failed.length === selected.length) {
+            return res.status(503).json({ error: "Providers are not available" });
         }
-
-        // Check if any results were found
-        if (Object.values(results).every(providerResults => providerResults.length === 0)) {
+        if (Object.values(results).every(torrents => torrents.length === 0)) {
             return res.status(404).json({ error: "No results found" });
         }
-
         return res.json(results);
     } catch (error) {
         console.error("Error searching torrents:", error);
-        res.status(500).json({ error: `Server error: ${error}` });
+        return res.status(500).json({ error: "Server error" });
     }
 });
 

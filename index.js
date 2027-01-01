@@ -5,8 +5,6 @@ const fs = require("fs");
 const path = require("path");
 require('dotenv').config();
 
-const TorrentSearchApi = require("torrent-search-api");  // https://www.npmjs.com/package/torrent-search-api?activeTab=readme
-
 // Import route controllers
 const rootRoutes = require("./routes/root");
 const providersRoutes = require("./routes/providers");
@@ -32,23 +30,20 @@ app.use(cors({
         try {
             const host = new URL(origin).hostname.toLowerCase();
             if (host === "potegni.me") return callback(null, true);
-            if (host.endsWith(".potegnime-angular.pages.dev")) return callback(null, true);
-            if (host.endsWith(".pages.dev")) return callback(null, true);
+            if (host === "potegnime-angular.pages.dev" || host.endsWith(".potegnime-angular.pages.dev")) return callback(null, true);
 
             // allow localhost in development
             if (process.env.NODE_ENV === "development" && host === "localhost") return callback(null, true);
         } catch (e) {
             // invalid origin => deny
         }
-        return callback(new Error("Not allowed by CORS"));
+        // no CORS headers, so the browser blocks the response
+        return callback(null, false);
     },
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept"],
     credentials: true
 }));
-
-// Handle preflight requests
-app.options("*", cors());
 
 // Load public key for JWT verification
 let publicKey = null;
@@ -92,16 +87,6 @@ app.use((req, res, next) => {
         next();
     });
 });
-
-// Initialize torrent search API
-console.log("Initializing torrent search API...");
-const providers = ["All", "Yts", "ThePirateBay", "Eztv", "TorrentProject"]; // TODO: support more providers
-for (const provider of providers) {
-    if (provider === 'All') {
-        continue;
-    }
-    TorrentSearchApi.enableProvider(provider);
-}
 
 /*
 Register protected routes

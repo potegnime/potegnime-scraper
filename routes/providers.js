@@ -1,5 +1,6 @@
 const express = require("express");
 const router = express.Router();
+const providers = require("../scrapers");
 
 /**
  * GET /providers
@@ -8,21 +9,8 @@ const router = express.Router();
  * - lowercase: return providers in lowercase (optional, default: false)
  */
 router.get("/providers", (req, res) => {
-    try {
-        const providers = ["All", "Yts", "ThePirateBay", "Eztv", "TorrentProject"];
-        const returnLowerCase = req.query.lowercase === "true" || false;
-
-        if (returnLowerCase) {
-            const returnObj = { providers: providers.map(p => p.toLowerCase()) };
-            return res.json(returnObj);
-        }
-
-        const returnObj = { providers };
-        return res.json(returnObj);
-    } catch (error) {
-        console.error("Error fetching providers:", error);
-        res.status(500).json({ error: `Server error: ${error}` });
-    }
+    const names = ["All", ...providers.map(p => p.name)];
+    return res.json({ providers: req.query.lowercase === "true" ? names.map(n => n.toLowerCase()) : names });
 });
 
 module.exports = router;
