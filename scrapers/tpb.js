@@ -126,6 +126,7 @@ async function search(query, category) {
 module.exports = {
     name: 'ThePirateBay',
     categories: ['All', 'Audio', 'Video', 'Applications', 'Games', 'Porn', 'Other'],
+    probe: 'ubuntu',
     search,
     searchMirrors,
     parseApi,

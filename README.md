@@ -11,10 +11,11 @@ Searches several torrent sites at once and turns magnet links into `.torrent` fi
 
 | Route | Purpose | Guest limit |
 | --- | --- | --- |
-| `GET /search?query=` | Search, optional `source`, `category` and `limit` (per source, max 100) | 30 per minute |
+| `GET /search?query=` | Search, optional `source` (one or more, separated by commas), `category` and `limit` (per source, max 100) | 30 per minute |
 | `GET /download?magnet=` | `.torrent` file of a magnet link | 10 per minute |
 | `GET /providers` | Names of the sources | None |
 | `GET /categories` | Categories of each source | None |
+| `GET /status` | Which sources work, checked every 30 minutes. `"ok":true` at the start means all of them | None |
 
 Everything works without an account. Guests are limited per IP address, logged in users are not. They send the JWT from [potegnime-api](https://github.com/potegnime/potegnime-api) in the `Authorization` header, and an invalid token gets 401.
 

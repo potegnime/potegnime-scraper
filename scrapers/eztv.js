@@ -77,4 +77,4 @@ async function search(query, category) {
     return parse([first, ...rest].flatMap(page => page.torrents || []), wanted, imdb);
 }
 
-module.exports = { name: 'Eztv', categories: ['All'], search, parse, parseQuery, findShow };
+module.exports = { name: 'Eztv', categories: ['All'], probe: 'the simpsons', search, parse, parseQuery, findShow };

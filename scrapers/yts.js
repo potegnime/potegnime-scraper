@@ -36,4 +36,4 @@ async function search(query, category, limit) {
     }));
 }
 
-module.exports = { name: 'Yts', categories: ['All', 'Movies'], search, parse };
+module.exports = { name: 'Yts', categories: ['All', 'Movies'], probe: 'batman', search, parse };

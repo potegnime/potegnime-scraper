@@ -21,4 +21,4 @@ async function search(query, category) {
     return parse(await getText(SEARCH_URL, { page: 'rss', q: query }));
 }
 
-module.exports = { name: 'Nyaa', categories: ['All'], search, parse };
+module.exports = { name: 'Nyaa', categories: ['All'], probe: 'one piece', search, parse };

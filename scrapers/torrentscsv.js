@@ -44,4 +44,4 @@ async function search(query, category, limit) {
     return results;
 }
 
-module.exports = { name: 'TorrentsCsv', categories: ['All'], search, parse };
+module.exports = { name: 'TorrentsCsv', categories: ['All'], probe: 'ubuntu', search, parse };

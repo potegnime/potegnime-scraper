@@ -24,4 +24,4 @@ async function search(query, category) {
     return parse(await getText(`${SEARCH_URL}${encodeURIComponent(query)}/`));
 }
 
-module.exports = { name: 'LimeTorrents', categories: ['All'], search, parse };
+module.exports = { name: 'LimeTorrents', categories: ['All'], probe: 'ubuntu', search, parse };

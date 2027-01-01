@@ -10,6 +10,9 @@ const providersRoutes = require("./routes/providers");
 const categoriesRoutes = require("./routes/categories");
 const searchRoutes = require("./routes/search");
 const downloadRoutes = require("./routes/download");
+const statusRoutes = require("./routes/status");
+const providers = require("./scrapers");
+const { createMonitor } = require("./utils/status");
 const { optionalAuth } = require("./middleware/auth");
 const { guestLimit } = require("./middleware/guest-limit");
 
@@ -59,7 +62,9 @@ try {
 /*
 Register routes. Everything works without login, but guests have limits.
 */
+const monitor = createMonitor(providers);
 app.use("/", rootRoutes);
+app.use("/", statusRoutes(monitor));
 app.use(optionalAuth(publicKey));
 app.use("/search", guestLimit(30));
 app.use("/download", guestLimit(10));
@@ -71,4 +76,5 @@ app.use("/", downloadRoutes);
 // Start the server
 app.listen(port, () => {
     console.log(`Server is running at http://localhost:${port}`);
+    monitor.start();
 });
