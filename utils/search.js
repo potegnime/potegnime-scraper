@@ -1,3 +1,4 @@
+const { cachedSearch } = require('./cache');
 const { getInfoHash } = require('./torrent');
 
 /**
@@ -9,7 +10,7 @@ const { getInfoHash } = require('./torrent');
  * @returns {Promise<{results: object, failed: string[]}>} Torrents by provider, and providers that did not work
  */
 async function searchProviders(providers, query, category, limit) {
-    const settled = await Promise.allSettled(providers.map(provider => provider.search(query, category, limit)));
+    const settled = await Promise.allSettled(providers.map(provider => cachedSearch(provider, query, category, limit)));
 
     const results = {};
     const failed = [];
@@ -22,7 +23,7 @@ async function searchProviders(providers, query, category, limit) {
             failed.push(key);
             return;
         }
-        for (const torrent of value.sort((a, b) => b.seeds - a.seeds)) {
+        for (const torrent of [...value].sort((a, b) => b.seeds - a.seeds)) {
             if (results[key].length >= limit) break;
             const hash = getInfoHash(torrent.url);
             if (seen.has(hash)) continue;

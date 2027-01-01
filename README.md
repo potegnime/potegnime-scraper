@@ -19,6 +19,8 @@ Searches several torrent sites at once and turns magnet links into `.torrent` fi
 
 Everything works without an account. Guests are limited per IP address, logged in users are not. They send the JWT from [potegnime-api](https://github.com/potegnime/potegnime-api) in the `Authorization` header, and an invalid token gets 401.
 
+Answers of each source are kept in memory for 10 minutes (1 minute when nothing was found), so popular searches do not reach the sources every time. Errors are not cached.
+
 ## Development
 
 Prerequisites:
